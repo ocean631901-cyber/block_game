@@ -1,0 +1,6 @@
+{
+  "name": "브릭 쌓기",
+  "description": "간단하고 쾌적한 테트리스 스타일 벽돌 쌓기 게임",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
