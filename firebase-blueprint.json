@@ -1,0 +1,117 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player profile and aggregated stats for a signed-in user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name shown in the game UI.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest achieved score across all recorded games."
+        },
+        "totalGames": {
+          "type": "integer",
+          "description": "Total completed games recorded for this player."
+        },
+        "totalLines": {
+          "type": "integer",
+          "description": "Total cleared lines across all recorded games."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "bestScore",
+        "totalGames",
+        "totalLines",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Immutable record of a completed block-stacking game belonging to a player.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final game score."
+        },
+        "lines": {
+          "type": "integer",
+          "description": "Total lines cleared during the game."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Final level reached during the game."
+        },
+        "maxCombo": {
+          "type": "integer",
+          "description": "Highest consecutive line clear combo."
+        },
+        "startLevel": {
+          "type": "integer",
+          "description": "Starting difficulty level chosen by the player."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the score was recorded."
+        }
+      },
+      "required": [
+        "userId",
+        "score",
+        "lines",
+        "level",
+        "maxCombo",
+        "startLevel",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores each player's private profile and cumulative best score stats."
+    },
+    "/users/{userId}/scores/{scoreId}": {
+      "schema": {
+        "$ref": "#/entities/GameScore"
+      },
+      "description": "Stores immutable completed game score records for each player."
+    }
+  }
+}

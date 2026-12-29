@@ -1,0 +1,182 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'bestScore',
+          'totalGames',
+          'totalLines',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'bestScore',
+          'totalGames',
+          'totalLines',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.bestScore is int
+        && data.bestScore >= 0
+        && data.bestScore <= 99999999
+        && data.totalGames is int
+        && data.totalGames >= 0
+        && data.totalGames <= 1000000
+        && data.totalLines is int
+        && data.totalLines >= 0
+        && data.totalLines <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameScore(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'score',
+          'lines',
+          'level',
+          'maxCombo',
+          'startLevel',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'score',
+          'lines',
+          'level',
+          'maxCombo',
+          'startLevel',
+          'createdAt'
+        ])
+        && data.userId is string
+        && data.userId.size() >= 1
+        && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 99999999
+        && data.lines is int
+        && data.lines >= 0
+        && data.lines <= 10000
+        && data.level is int
+        && data.level >= 1
+        && data.level <= 20
+        && data.maxCombo is int
+        && data.maxCombo >= 0
+        && data.maxCombo <= 500
+        && data.startLevel is int
+        && data.startLevel >= 1
+        && data.startLevel <= 20
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().bestScore == 0
+        && incoming().totalGames == 0
+        && incoming().totalLines == 0;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          ) || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'bestScore',
+              'totalGames',
+              'totalLines',
+              'updatedAt'
+            ])
+            && incoming().bestScore >= existing().bestScore
+            && incoming().totalGames == existing().totalGames + 1
+            && incoming().totalLines >= existing().totalLines
+          )
+        );
+
+      allow delete: if false;
+
+      match /scores/{scoreId} {
+        allow get: if isValidId(userId)
+          && isValidId(scoreId)
+          && isOwner(userId);
+
+        allow list: if isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(scoreId)
+          && isOwner(userId)
+          && isValidGameScore(incoming(), userId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

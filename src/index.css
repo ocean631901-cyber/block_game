@@ -46,12 +46,29 @@
   }
 }
 
+@keyframes score-bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-score-bump {
+  animation: score-bump 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .animate-toast-rise {
   animation: toast-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-toast-rise {
+  .animate-toast-rise,
+  .animate-score-bump {
     animation-duration: 1ms;
   }
 }
